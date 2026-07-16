@@ -1,0 +1,80 @@
+// Schema bazei de date pentru catalogul de lemne.
+// Rulezi "npm run db:push" ca sa creezi tabelele in baza de date reala.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id       String     @id @default(cuid())
+  name     String
+  slug     String     @unique
+  image    String?    // poza reprezentativa, folosita pe pagina principala
+  featured Boolean    @default(false) // daca apare "mare" pe pagina principala
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+  order    Int        @default(0)
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  images      String[] // link-uri catre poze (poti folosi orice URL de imagine)
+  priceCents  Int      // pretul in bani (ex: 4998 = 49.98 lei), ca sa evitam erori de zecimale
+  offerPriceCents Int? // daca e completat, produsul e "la oferta" - acesta e pretul redus
+  newArrival  Boolean  @default(false) // apare la "Produse noi in stoc" pe homepage
+  unit        String   @default("buc") // ex: "m2", "ml", "buc"
+  stock       Int      @default(0)     // cantitate disponibila
+  active      Boolean  @default(true)  // poti "ascunde" un produs fara sa il stergi
+
+  // Specificatii tehnice - libere, ca sa se potriveasca oricarui tip de lemn
+  specie       String?  // ex: "Molid", "Termo Salcam"
+  grosimeMm    Int?
+  latimeMm     Int?
+  lungimeText  String?  // ex: "3.0m - 4.0m" sau "la cerere"
+  clasaCalit   String?  // ex: "AB", "Natur"
+  profil       String?  // ex: "Gladit", "Riflat"
+  tratament    String?  // ex: "Termotratat", "Fara"
+
+  categoryId String
+  category   Category    @relation(fields: [categoryId], references: [id])
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     Int         @unique @default(autoincrement())
+  customerName    String
+  customerEmail   String
+  customerPhone   String?
+  shippingAddress String
+  shippingMethod  String      @default("pickup") // "pickup" (ridicare personala) sau "delivery" (livrare)
+  shippingFeeCents Int        @default(0)
+  totalCents      Int
+  status          String      @default("pending") // pending -> paid -> shipped -> done
+  stripeSessionId String?     @unique
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+}
+
+model OrderItem {
+  id         String  @id @default(cuid())
+  orderId    String
+  order      Order   @relation(fields: [orderId], references: [id])
+  productId  String
+  product    Product @relation(fields: [productId], references: [id])
+  quantity   Int
+  priceCents Int // pretul la momentul comenzii (nu se schimba daca produsul se scumpeste ulterior)
+}

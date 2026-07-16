@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #F7F4EE;
+  color: #2B2119;
+}
+
+/* Eticheta gen "stampila de cherestea" - element de semnatura vizuala,
+   folosita pentru dimensiuni (ex: 42x140mm) pe cardurile de produs */
+.spec-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  border: 1px solid #8C5A3C;
+  color: #8C5A3C;
+  padding: 2px 6px;
+  border-radius: 2px;
+  display: inline-block;
+}
